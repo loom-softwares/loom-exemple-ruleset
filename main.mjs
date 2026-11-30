@@ -22,8 +22,9 @@ import { openRuleEditor, registerRuleEditorMenu } from './windows/rule-editor.mj
 const SYSTEM_ID = 'loom-demo-system';
 const VERSION = '0.2.1';
 const ACTOR_TYPES = ['hero', 'villain', 'beast'];
-// Keep in sync with ruleset.json "itemTypes". The four legacy types stay so old worlds still load.
-const ITEM_TYPES = ['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll'];
+// Keep in sync with ruleset.json "itemTypes" (a test checks it). The first seven are the original types; they stay
+// first so old worlds still load. class and race come last.
+const ITEM_TYPES = ['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll', 'class', 'race'];
 
 /** Translated text with an English fallback (the engine returns the key itself when missing). */
 function t(key, fallback) {

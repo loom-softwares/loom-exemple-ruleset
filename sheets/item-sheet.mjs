@@ -20,7 +20,7 @@ import { loadConfig, resolveItemLayout } from '../lib/config.mjs';
 import { isPlainObject } from '../lib/helpers.mjs';
 import { attachTabs } from '../lib/layout-view.mjs';
 import { openItemPortraitEditor } from '../windows/item-portrait-editor.mjs';
-import { attachEffects, loadEffects } from '../lib/effects-view.mjs';
+import { attachEffects, getEffectsEditState, loadEffects } from '../lib/effects-view.mjs';
 import {
   ITEM_TYPES,
   applyField,
@@ -105,6 +105,7 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
       portraitRejected: this._portraitRejected,
       activeTab: this._activeTab,
       effects: this._effects,
+      effectsEdit: this.element ? getEffectsEditState(this.element) : {},
     });
     // Keep the normalized tab (an unknown key falls back to the first tab).
     this._activeTab = ctx.activeTab;
@@ -148,6 +149,31 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
       setEffects: (list) => { this._effects = Array.isArray(list) ? list : []; },
       isEditable: () => Boolean(this.document) && Boolean(this.isEditable),
       rerender: () => { void this._reloadDocument(); },
+    });
+    root.addEventListener('dragover', (e) => {
+      if (this.isEditable && e.target?.closest?.('.ldm-prog-row')) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      }
+    });
+    root.addEventListener('drop', async (e) => {
+      const rowEl = e.target?.closest?.('.ldm-prog-row');
+      if (!rowEl || !this.document || !this.isEditable) return;
+      const raw = e.dataTransfer?.getData('text/plain');
+      if (!raw) return;
+      let payload = null;
+      try { payload = JSON.parse(raw); } catch { return; }
+      if (!payload || String(payload.type || '').toLowerCase() !== 'item' || !payload.id) return;
+      e.preventDefault();
+      const idx = Number(rowEl.dataset.progIndex);
+      if (!Number.isInteger(idx) || idx < 0) return;
+      const src = await api.get(`/items/${payload.id}`).catch(() => null);
+      if (!src?.name || src.id === this.document.id) return;
+      const list = Array.isArray(this.document.data?.progression) ? this.document.data.progression.map((r) => ({ ...r, grants: [...(r.grants || [])] })) : [];
+      if (!list[idx]) return;
+      list[idx].grants.push({ itemId: src.id, name: src.name, type: src.type || 'ability' });
+      this._pendingFields.set('progression', list);
+      await this._flushPendingFields();
     });
     this._listenersRoot = root;
   }
@@ -196,19 +222,40 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
     }
     if (action === 'pick-portrait') {
       if (!this.document || !this.isEditable) return;
-      return openItemPortraitEditor({
-        itemId: this.document.id, url: this.document.imgUrl || '',
-        canEdit: () => Boolean(this.document && this.isEditable),
-        save: async (url) => {
-          await this._flushPendingFields();
-          await api.put(`${this.apiRoute}/${this.document.id}`, { imgUrl: url });
-          await this._reloadDocument();
-        },
-      });
+      return this._flushPendingFields().then(() => super.onAction('pick-portrait', id, target));
     }
     if (action === 'clear-portrait') {
       if (!this.document || !this.isEditable) return;
       this._pendingFields.set('portrait', '');
+      void this._flushPendingFields();
+      return;
+    }
+    if (action === 'add-prog-level') {
+      if (!this.document || !this.isEditable) return;
+      const list = Array.isArray(this.document.data?.progression) ? this.document.data.progression.map((r) => ({ ...r })) : [];
+      list.push({ level: list.length + 1, notes: '', grants: [] });
+      this._pendingFields.set('progression', list);
+      void this._flushPendingFields();
+      return;
+    }
+    if (action === 'remove-prog-level') {
+      if (!this.document || !this.isEditable) return;
+      const idx = Number(target?.dataset?.progIndex);
+      const list = Array.isArray(this.document.data?.progression) ? [...this.document.data.progression] : [];
+      if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) return;
+      list.splice(idx, 1);
+      this._pendingFields.set('progression', list);
+      void this._flushPendingFields();
+      return;
+    }
+    if (action === 'remove-prog-grant') {
+      if (!this.document || !this.isEditable) return;
+      const idx = Number(target?.dataset?.progIndex);
+      const gi = Number(target?.dataset?.grantIndex);
+      const list = Array.isArray(this.document.data?.progression) ? this.document.data.progression.map((r) => ({ ...r, grants: [...(r.grants || [])] })) : [];
+      if (!list[idx] || !Number.isInteger(gi) || gi < 0 || gi >= list[idx].grants.length) return;
+      list[idx].grants.splice(gi, 1);
+      this._pendingFields.set('progression', list);
       void this._flushPendingFields();
       return;
     }
@@ -218,6 +265,18 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
   /** Single change/input entry point for every control in the sheet. */
   _onChangeForm(event) {
     const el = event?.target;
+    if (el?.dataset?.progField && this.document && this.isEditable) {
+      const idx = Number(el.dataset.progIndex);
+      const prop = el.dataset.progField;
+      const list = Array.isArray(this.document.data?.progression) ? this.document.data.progression.map((r) => ({ ...r, grants: [...(r.grants || [])] })) : [];
+      if (list[idx]) {
+        list[idx][prop] = prop === 'level' ? (Number(el.value) || 1) : el.value;
+        this._pendingFields.set('progression', list);
+        clearTimeout(this._formSaveTimer);
+        this._formSaveTimer = setTimeout(() => { this._formSaveTimer = undefined; void this._flushPendingFields(); }, SAVE_DEBOUNCE_MS);
+      }
+      return;
+    }
     const field = el?.dataset?.field;
     if (!field || !this.document || !this.isEditable) return;
 
@@ -239,11 +298,20 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
     }, SAVE_DEBOUNCE_MS);
   }
 
+  async close(options) {
+    if (this._formSaveTimer) {
+      clearTimeout(this._formSaveTimer);
+      this._formSaveTimer = undefined;
+      await this._flushPendingFields({ reload: false });
+    }
+    return super.close(options);
+  }
+
   /**
    * Applies every pending field to a copy of the stored data, normalizes it and sends one PUT.
    * Key references that no longer exist are kept (normalizeItemData does not touch them).
    */
-  async _flushPendingFields() {
+  async _flushPendingFields({ reload = true } = {}) {
     if (!this.document || this._pendingFields.size === 0) return;
     const pending = this._pendingFields;
     this._pendingFields = new Map();
@@ -278,7 +346,7 @@ export class DemoItemSheet extends LoomHandlebarsMixin(LoomItemSheet) {
       const message = err instanceof Error ? err.message : String(err);
       showToast(t('sandbox.item.saveFailed', `Could not save the item: ${message}`), 'error');
     }
-    await this._reloadDocument();
+    if (reload) await this._reloadDocument();
   }
 }
 

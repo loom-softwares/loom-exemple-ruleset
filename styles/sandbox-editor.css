@@ -89,6 +89,26 @@
   line-height: 1.5;
 }
 
+/* ── Single-line compact horizontal tabs (all 13 fit inside 940px without wrapping or clipping) ── */
+.ldm-editor-root .ldm-tablist {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 2px;
+  padding-bottom: 4px;
+}
+
+.ldm-editor-root .ldm-tablist .ldm-tab {
+  flex: 0 0 auto;
+  padding: 5px 5px;
+  min-height: 28px;
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 /* Starting Point Accordion */
 .ldm-editor-root details {
   background: rgba(255, 255, 255, 0.025);
@@ -133,41 +153,36 @@
   z-index: 25 !important;
   display: flex !important;
   flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-  gap: 3px !important;
+  overflow-x: hidden !important;
+  gap: 4px !important;
   width: 100% !important;
   margin: 0 0 10px 0 !important;
-  padding: 6px 16px !important;
+  padding: 6px 12px !important;
   box-sizing: border-box !important;
   border-bottom: 1px solid var(--ldm-editor-border) !important;
   background: #11131a !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
 }
 
-.ldm-editor-root > .ldm-tabs > .ldm-tablist::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
 .ldm-editor-root > .ldm-tabs > .ldm-tablist .ldm-tab {
-  flex: 1 1 auto;
-  min-width: fit-content;
-  min-height: 28px;
-  padding: 4px 8px;
+  flex: 1 1 0;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px 4px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.02);
   color: var(--ldm-editor-text-muted);
   font: inherit;
-  font-size: 12px;
-  font-weight: 550;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   cursor: pointer;
   transition: all 120ms ease;
 }
@@ -519,8 +534,8 @@ select.ldm-editor-input option {
 .ldm-editor-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+  gap: 8px;
+  align-items: flex-end;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────── */

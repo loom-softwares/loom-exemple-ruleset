@@ -52,5 +52,17 @@
   "sandbox.item.castingUses": "Uses per spell",
   "sandbox.item.castingCheck": "Casting check",
   "sandbox.item.applyDamage": "Use this damage roll",
-  "sandbox.item.advancedDamage": "Damage formula (advanced)"
+  "sandbox.item.advancedDamage": "Damage formula (advanced)",
+  "sandbox.item.type.class": "Class",
+  "sandbox.item.type.race": "Race",
+  "sandbox.item.level": "Level",
+  "sandbox.item.currentLevel": "Current level",
+  "sandbox.item.progTable": "Progression table",
+  "sandbox.item.traitsTable": "Traits and benefits",
+  "sandbox.item.progEmpty": "No level or trait added yet.",
+  "sandbox.item.addLevel": "+ Add level",
+  "sandbox.item.addTrait": "+ Add trait",
+  "sandbox.item.progNotes": "e.g. +6 HP, +1 Attribute, Trait...",
+  "sandbox.item.progDrop": "Drag ability/spell",
+  "sandbox.item.removeGrant": "Remove"
 }

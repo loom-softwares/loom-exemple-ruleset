@@ -1007,7 +1007,8 @@ export function renderEditor(state) {
     'sandbox.editor.addCategory', 'Add category',
   );
 
-  const kinds = listSection(
+  const prog = draft.progression ?? { classLabel: 'Class', raceLabel: 'Race', maxLevel: 20 };
+  const kindsBase = listSection(
     'kinds', 'sandbox.editor.sectionKinds', 'Item kinds',
     'sandbox.editor.kindsHint', 'Kinds of abilities and spells that appear on the actor sheet.',
     'abilityKinds', draft.abilityKinds ?? [], s,
@@ -1015,6 +1016,11 @@ export function renderEditor(state) {
       + textField('label', T('sandbox.editor.fieldLabel', 'Label'), row.label ?? '', LIMITS.label, rowAttrs('abilityKinds', i)),
     'sandbox.editor.addKind', 'Add item kind',
   );
+  const kinds = kindsBase.replace('</section>', `<div class="ldm-editor-grid" style="margin-top:12px">`
+    + textField('progression.classLabel', T('sandbox.editor.classLabel', 'Class label (e.g. Class, Clan)'), prog.classLabel ?? 'Class', LIMITS.label)
+    + textField('progression.raceLabel', T('sandbox.editor.raceLabel', 'Race label (e.g. Race, Lineage)'), prog.raceLabel ?? 'Race', LIMITS.label)
+    + numberField('progression.maxLevel', T('sandbox.editor.maxLevel', 'Max level'), prog.maxLevel ?? 20, 1, 100)
+    + `</div></section>`);
 
   const footer = `<div class="ldm-editor-footer">
     <span class="ldm-editor-status" role="status"><span class="ldm-status-dot"></span><span class="ldm-status-text">${dirty ? T('sandbox.editor.unsaved', 'Unsaved changes') : T('sandbox.editor.saved', 'All changes saved')}</span></span>
@@ -1043,10 +1049,26 @@ export function renderEditor(state) {
     combat: combatSection(draft, cfg),
     io: ioSection(s),
   };
+  const SECTION_ICONS = {
+    dice: 'fa-dice-d20',
+    attributes: 'fa-chart-simple',
+    skills: 'fa-list-check',
+    saves: 'fa-shield-halved',
+    attacks: 'fa-crosshairs',
+    magic: 'fa-wand-sparkles',
+    resources: 'fa-heart-pulse',
+    categories: 'fa-tags',
+    kinds: 'fa-shapes',
+    layout: 'fa-table-columns',
+    card: 'fa-comment-dots',
+    combat: 'fa-hand-fist',
+    io: 'fa-file-import',
+  };
   const nav = renderTabs({
     idPrefix: 'ldm-editor',
-    tabs: SECTION_KEYS.map((key) => ({ key, label: translate(SECTION_TITLES[key][0], SECTION_TITLES[key][1]), columns: 1, blocks: [] })),
+    tabs: SECTION_KEYS.map((key) => ({ key, label: translate(SECTION_TITLES[key][0], SECTION_TITLES[key][1]), icon: SECTION_ICONS[key] || '', columns: 1, blocks: [] })),
     activeKey: s.section,
+    iconTabs: true,
     panels,
     ariaLabel: translate('sandbox.editor.sections', 'Editor sections'),
   });
@@ -1123,7 +1145,7 @@ export class RuleEditorWindow extends EngineBase {
       id: EDITOR_WINDOW_ID,
       title: translate('sandbox.editor.title', 'Rule editor'),
       icon: '<i class="fa-solid fa-sliders"></i>',
-      width: 980,
+      width: 1060,
       height: 700,
       resizable: true,
       showFooter: false,

@@ -102,5 +102,12 @@
   "sandbox.sheet.slotsAvailable": "{label} available slots",
   "sandbox.sheet.slotsMax": "{label} maximum slots",
   "sandbox.sheet.saving": "Saving…",
-  "sandbox.sheet.saved": "Saved"
+  "sandbox.sheet.saved": "Saved",
+  "sandbox.sheet.progLevel": "Level {level}",
+  "sandbox.sheet.progLevelUp": "+ Level up",
+  "sandbox.sheet.progOpen": "Open",
+  "sandbox.sheet.progEmpty": "Drag a Class or Race from the Sidebar onto the sheet to follow its progression.",
+  "sandbox.sheet.progLevelUpToast": "{name} Level {level}: +{count} ability(ies) unlocked!",
+  "sandbox.sheet.progMax": "Already at max level.",
+  "sandbox.sheet.dropUnavailable": "That item could not be read, so it was not copied. Drag it again from the Sidebar or its own sheet."
 }

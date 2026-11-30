@@ -52,5 +52,17 @@
   "sandbox.item.castingUses": "Usos por magia",
   "sandbox.item.castingCheck": "Teste de conjuração",
   "sandbox.item.applyDamage": "Usar esta rolagem de dano",
-  "sandbox.item.advancedDamage": "Fórmula de dano (avançado)"
+  "sandbox.item.advancedDamage": "Fórmula de dano (avançado)",
+  "sandbox.item.type.class": "Classe",
+  "sandbox.item.type.race": "Raça",
+  "sandbox.item.level": "Nível",
+  "sandbox.item.currentLevel": "Nível atual",
+  "sandbox.item.progTable": "Tabela de Progressão",
+  "sandbox.item.traitsTable": "Traços e Benefícios",
+  "sandbox.item.progEmpty": "Nenhum nível ou traço adicionado.",
+  "sandbox.item.addLevel": "+ Adicionar nível",
+  "sandbox.item.addTrait": "+ Adicionar traço",
+  "sandbox.item.progNotes": "Ex: +6 PV, +1 Atributo, Traço...",
+  "sandbox.item.progDrop": "Arraste habilidade/magia",
+  "sandbox.item.removeGrant": "Remover"
 }

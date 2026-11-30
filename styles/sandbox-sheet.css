@@ -1174,11 +1174,19 @@
 }
 
 .ldm-sheet-item-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 58px 64px 74px;
   gap: 6px;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: end;
 }
+
+.ldm-sheet-item-controls > .ldm-sheet-mini { grid-column: 1; }
+.ldm-sheet-item-controls > [data-action="use-item"],
+.ldm-sheet-item-controls > [data-action="weapon-attack"] { grid-column: 2; justify-content: center; }
+.ldm-sheet-item-controls > [data-action="edit-item"],
+.ldm-sheet-item-controls > [data-action="item-edit"] { grid-column: 3; justify-content: center; }
+.ldm-sheet-item-controls > [data-action="delete-item"] { grid-column: 4; justify-content: center; }
 
 .ldm-sheet-mini {
   display: flex;
@@ -1262,8 +1270,12 @@
 }
 
 .ldm-sheet-check-list .ldm-sheet-btn {
+  width: 108px !important;
+  min-width: 108px !important;
+  max-width: 108px !important;
+  flex: 0 0 108px !important;
   height: 32px !important;
-  padding: 0 12px !important;
+  padding: 0 10px !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   border-radius: 4px !important;
@@ -1272,6 +1284,8 @@
   color: #f59e0b !important;
   cursor: pointer;
   white-space: nowrap;
+  justify-content: center;
+  text-align: center;
   transition: all 120ms ease;
 }
 
@@ -1550,3 +1564,9 @@
   }
 }
 
+/* Class and race progression block of the sheet (XP tab). */
+.ldm-sheet-xp-classes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.ldm-sheet-xp-prog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid rgba(201, 164, 92, 0.22); border-radius: 4px; }
+.ldm-sheet-xp-prog-meta { opacity: 0.7; font-size: 12px; }
+.ldm-sheet-xp-prog-actions { display: flex; gap: 6px; }
+.ldm-sheet-xp-empty { margin-bottom: 10px; }

@@ -28,10 +28,10 @@ import { renderBlock, renderGrid, renderTabs } from '../lib/layout-view.mjs';
 import { renderEffectsBlock } from '../lib/effects-view.mjs';
 
 /** Item types this sheet handles. Legacy types use the same fields. */
-export const ITEM_TYPES = Object.freeze(['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll']);
+export const ITEM_TYPES = Object.freeze(['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll', 'class', 'race']);
 
 /** Types without a quantity field. */
-const NO_QUANTITY = new Set(['ability', 'spell']);
+const NO_QUANTITY = new Set(['ability', 'spell', 'class', 'race']);
 /** Types with a uses counter. */
 const USES_TYPES = new Set(['ability', 'spell', 'potion', 'scroll']);
 
@@ -104,6 +104,18 @@ const LABEL_DEFAULTS = Object.freeze({
   'type.armor': 'Armor',
   'type.potion': 'Potion',
   'type.scroll': 'Scroll',
+  'type.class': 'Class',
+  'type.race': 'Race',
+  level: 'Level',
+  currentLevel: 'Current level',
+  progTable: 'Progression table',
+  traitsTable: 'Traits and benefits',
+  progEmpty: 'No level or trait added yet.',
+  addLevel: '+ Add level',
+  addTrait: '+ Add trait',
+  progNotes: 'e.g. +6 HP, +1 Attribute, Trait...',
+  progDrop: 'Drag ability/spell',
+  removeGrant: 'Remove',
 });
 
 /**
@@ -224,6 +236,21 @@ export function normalizeItemData(data, cfg, type) {
   };
   const attack = isPlainObject(src.attack) ? src.attack : {};
   out.attack = { profileKey: refOf(attack.profileKey), bonus: intOf(attack.bonus, -BONUS_LIMIT, BONUS_LIMIT, 0), damageBonus: intOf(attack.damageBonus, -BONUS_LIMIT, BONUS_LIMIT, 0) };
+  out.effectsTarget = ['self', 'target', 'both', 'point'].includes(src.effectsTarget) ? src.effectsTarget : 'self';
+
+  if (type === 'class' || type === 'race') {
+    out.level = intOf(src.level, 1, 100, 1);
+    const rawProg = Array.isArray(src.progression) ? src.progression : [];
+    out.progression = rawProg.slice(0, 20).filter(isPlainObject).map((entry, idx) => ({
+      level: intOf(entry.level, 1, 100, idx + 1),
+      notes: textOf(entry.notes, 240),
+      grants: (Array.isArray(entry.grants) ? entry.grants : []).slice(0, 12).filter(isPlainObject).map((g) => ({
+        itemId: textOf(g.itemId, 64),
+        name: textOf(g.name, NAME_MAX),
+        type: textOf(g.type, 24) || 'ability',
+      })).filter((g) => g.name !== ''),
+    }));
+  }
 
   return out;
 }
@@ -284,7 +311,7 @@ export function itemBlockTitles(t) {
  * @returns {object} context for renderItem
  */
 export function buildItemContext(item, cfg, t, opts = {}) {
-  const row = isPlainObject(item) ? item : {};
+  const row = item && typeof item === 'object' && !Array.isArray(item) ? item : {};
   const o = isPlainObject(opts) ? opts : {};
   const type = typeof row.type === 'string' && row.type !== '' ? row.type : 'gear';
   const data = normalizeItemData(row.data ?? row.systemData, cfg, type);
@@ -292,7 +319,8 @@ export function buildItemContext(item, cfg, t, opts = {}) {
   const L = itemLabels(translate);
 
   const kindLabel = abilityKindLabel(cfg, type);
-  const typeLabel = kindLabel !== type ? kindLabel : (L.types[type] ?? type);
+  const customTypeLabel = type === 'class' ? cfg?.progression?.classLabel : (type === 'race' ? cfg?.progression?.raceLabel : '');
+  const typeLabel = customTypeLabel || (kindLabel !== type ? kindLabel : (L.types[type] ?? type));
 
   const imgUrl = textOf(row.imgUrl, IMG_MAX);
   const category = refField(categoryList(cfg), data.category, L);
@@ -343,6 +371,12 @@ export function buildItemContext(item, cfg, t, opts = {}) {
     blockTitles: itemBlockTitles(translate),
     effects: Array.isArray(o.effects) ? o.effects : [],
     editingId: typeof o.editingId === 'string' ? o.editingId.slice(0, 64) : null,
+    effectsEdit: isPlainObject(o.effectsEdit) ? o.effectsEdit : {},
+    isProgression: type === 'class' || type === 'race',
+    isClass: type === 'class',
+    level: data.level ?? 1,
+    maxLevel: cfg?.progression?.maxLevel ?? 20,
+    progression: Array.isArray(data.progression) ? data.progression : [],
     translate,
     labels: L,
     data,
@@ -399,6 +433,27 @@ function detailsBody(c, L, dis) {
     ? fieldLabel(L.quantity, numberHtml('quantity', c.quantity, 0, QUANTITY_MAX, dis, L.quantity))
     : '';
 
+  const progRows = (c.progression || []).map((row, idx) => {
+    const grants = (row.grants || []).map((g, gi) =>
+      `<span class="ldm-prog-pill">${esc(g.name)}${c.editable ? `<button type="button" class="ldm-prog-pill-x" data-action="remove-prog-grant" data-prog-index="${idx}" data-grant-index="${gi}" title="${esc(L.removeGrant)}">&times;</button>` : ''}</span>`
+    ).join('');
+    return `<div class="ldm-prog-row" data-prog-index="${idx}">
+      ${c.isClass ? `<input type="number" class="ldm-item-input ldm-prog-lvl" data-prog-field="level" data-prog-index="${idx}" min="1" max="${c.maxLevel}" value="${esc(row.level)}"${dis} aria-label="${esc(L.level)}" />` : ''}
+      <input type="text" class="ldm-item-input ldm-prog-notes" data-prog-field="notes" data-prog-index="${idx}" value="${esc(row.notes || '')}" placeholder="${esc(L.progNotes)}"${dis} />
+      <div class="ldm-prog-grants">${grants || `<span class="ldm-prog-drop-hint">${esc(L.progDrop)}</span>`}</div>
+      ${c.editable ? `<button type="button" class="ldm-item-btn ldm-prog-del" data-action="remove-prog-level" data-prog-index="${idx}">&times;</button>` : ''}
+    </div>`;
+  }).join('');
+
+  const progressionBox = c.isProgression
+    ? `<fieldset class="ldm-item-damage-builder ldm-prog-box">
+        <legend>${esc(c.isClass ? L.progTable : L.traitsTable)}</legend>
+        ${c.isClass ? `<div class="ldm-item-row">${fieldLabel(L.currentLevel, numberHtml('level', c.level, 1, c.maxLevel, dis, L.currentLevel))}</div>` : ''}
+        <div class="ldm-prog-list">${progRows || `<p class="ldm-item-help">${esc(L.progEmpty)}</p>`}</div>
+        ${c.editable ? `<button type="button" class="ldm-item-btn" data-action="add-prog-level">${esc(c.isClass ? L.addLevel : L.addTrait)}</button>` : ''}
+      </fieldset>`
+    : '';
+
   return `<div class="ldm-item-details">
   <div class="ldm-item-head">
     <button type="button" class="ldm-item-portrait" data-action="pick-portrait" title="${esc(L.editPortrait)}" aria-label="${esc(L.editPortrait)}"${dis}>${img}</button>
@@ -412,9 +467,10 @@ function detailsBody(c, L, dis) {
   ${clear}</details>
   <div class="ldm-item-row">
     ${fieldLabel(L.category, selectHtml('category', c.category, dis, L.category))}
-    ${NO_QUANTITY.has(c.type) ? fieldLabel(L.kind, selectHtml('kind', c.kind, dis, L.kind)) : ''}
+    ${c.type === 'ability' || c.type === 'spell' ? fieldLabel(L.kind, selectHtml('kind', c.kind, dis, L.kind)) : ''}
     ${quantity}
   </div>
+  ${progressionBox}
 </div>`;
 }
 
@@ -469,19 +525,27 @@ function descriptionBody(c, L, dis) {
 
 /** Effects block: always present. A renderer failure shows a note instead of an empty block. */
 function effectsBody(c, L, renderEffects) {
+  const targetMode = ['self', 'target', 'both', 'point'].includes(c.data?.effectsTarget) ? c.data.effectsTarget : 'self';
+  const dis = c.editable ? '' : ' disabled';
+  const targetBar = c.showUses
+    ? `<label class="ldm-fx-target-bar"><span>${esc(safeTranslate(c.translate, 'sandbox.effects.targetLabel', 'When used, apply effects to'))}</span><select data-field="effectsTarget"${dis}><option value="self"${targetMode === 'self' ? ' selected' : ''}>${esc(safeTranslate(c.translate, 'sandbox.effects.targetSelf', 'Self (caster)'))}</option><option value="target"${targetMode === 'target' ? ' selected' : ''}>${esc(safeTranslate(c.translate, 'sandbox.effects.targetTarget', 'Marked Targets'))}</option><option value="both"${targetMode === 'both' ? ' selected' : ''}>${esc(safeTranslate(c.translate, 'sandbox.effects.targetBoth', 'Both (Self & Targets)'))}</option><option value="point"${targetMode === 'point' ? ' selected' : ''}>${esc(safeTranslate(c.translate, 'sandbox.effects.targetPoint', 'Map point (Light)'))}</option></select></label>`
+    : '';
   try {
+    const edit = isPlainObject(c.effectsEdit) ? c.effectsEdit : {};
     const out = renderEffects({
       effects: c.effects,
       editable: c.editable,
       ownerKind: 'item',
-      editingId: c.editingId,
+      editingId: edit.editingId ?? c.editingId ?? null,
+      draft: edit.draft ?? null,
+      errors: Array.isArray(edit.errors) ? edit.errors : [],
       t: c.translate,
     });
-    if (typeof out === 'string') return out;
+    if (typeof out === 'string') return `${targetBar}${out}`;
   } catch {
     // Fall through to the note below.
   }
-  return `<p class="ldm-item-help" role="note">${esc(L.effectsUnavailable)}</p>`;
+  return `${targetBar}<p class="ldm-item-help" role="note">${esc(L.effectsUnavailable)}</p>`;
 }
 
 /**

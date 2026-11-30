@@ -81,7 +81,14 @@ describe('ruleset.json', () => {
 
   test('actor and item types are the expected lists', () => {
     assert.deepEqual(manifest.actorTypes, ['hero', 'villain', 'beast']);
-    assert.deepEqual(manifest.itemTypes, ['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll']);
+    assert.deepEqual(manifest.itemTypes, ['gear', 'ability', 'spell', 'weapon', 'armor', 'potion', 'scroll', 'class', 'race']);
+  });
+
+  test('ITEM_TYPES in main.mjs equals the itemTypes of ruleset.json', () => {
+    const source = fs.readFileSync(path.join(ROOT, 'main.mjs'), 'utf8');
+    const match = source.match(/^const ITEM_TYPES = (\[[^\]]*\]);/m);
+    assert.ok(match, 'main.mjs must declare ITEM_TYPES as a literal array');
+    assert.deepEqual(JSON.parse(match[1].replace(/'/g, '"')), manifest.itemTypes);
   });
 
   test('version is semver and the entry point is main.mjs', () => {

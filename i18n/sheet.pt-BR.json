@@ -102,5 +102,12 @@
   "sandbox.sheet.slotsAvailable": "Espaços disponíveis de {label}",
   "sandbox.sheet.slotsMax": "Espaços máximos de {label}",
   "sandbox.sheet.saving": "Salvando…",
-  "sandbox.sheet.saved": "Salvo"
+  "sandbox.sheet.saved": "Salvo",
+  "sandbox.sheet.progLevel": "Nível {level}",
+  "sandbox.sheet.progLevelUp": "+ Subir Nível",
+  "sandbox.sheet.progOpen": "Abrir",
+  "sandbox.sheet.progEmpty": "Arraste uma Classe ou Raça do Sidebar para a ficha para acompanhar a progressão.",
+  "sandbox.sheet.progLevelUpToast": "{name} Nível {level}: +{count} habilidade(s) desbloqueada(s)!",
+  "sandbox.sheet.progMax": "Já está no nível máximo.",
+  "sandbox.sheet.dropUnavailable": "Não foi possível ler este item, então ele não foi copiado. Arraste de novo pela Sidebar ou pela própria ficha."
 }

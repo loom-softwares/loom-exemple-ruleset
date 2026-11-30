@@ -14,8 +14,8 @@
   "sandbox.effects.cancel": "Cancel",
   "sandbox.effects.name": "Name",
   "sandbox.effects.origin": "Origin",
-  "sandbox.effects.icon": "Icon (a /path or an http(s) address)",
-  "sandbox.effects.duration": "Duration (rounds, -1 = permanent)",
+  "sandbox.effects.icon": "Icon (optional)",
+  "sandbox.effects.duration": "Duration (-1 = permanent)",
   "sandbox.effects.enabled": "Enabled",
   "sandbox.effects.changes": "Changes",
   "sandbox.effects.addChange": "Add change",
@@ -49,5 +49,13 @@
   "sandbox.effects.change.multiply": "{key} x{value}",
   "sandbox.effects.change.override": "{key} = {value}",
   "sandbox.effects.change.upgrade": "{key} at least {value}",
-  "sandbox.effects.change.downgrade": "{key} at most {value}"
+  "sandbox.effects.change.downgrade": "{key} at most {value}",
+  "sandbox.effects.config": "Visual & Light",
+  "sandbox.effects.library": "From Library",
+  "sandbox.effects.noTargetsMarked": "Mark at least one token as Target on the map first.",
+  "sandbox.effects.targetLabel": "When used, apply effects to",
+  "sandbox.effects.targetSelf": "Self (caster)",
+  "sandbox.effects.targetTarget": "Marked Targets",
+  "sandbox.effects.targetBoth": "Both (Self & Targets)",
+  "sandbox.effects.targetPoint": "Map point (Light)"
 }

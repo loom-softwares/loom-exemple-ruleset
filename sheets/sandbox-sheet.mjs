@@ -43,6 +43,7 @@ import { renderEffectsBlock, loadEffects, attachEffects, getEffectsEditState, ap
 import { sumSources } from '../lib/check-sources.mjs';
 import { buildAttackRoll, attackTotal } from '../lib/attacks.mjs';
 import { planCast, planPrepare, planRecovery } from '../lib/casting.mjs';
+import { dueGrants } from '../lib/progression.mjs';
 
 export const ACTOR_TYPES = Object.freeze(['hero', 'villain', 'beast']);
 
@@ -118,6 +119,15 @@ const STRINGS = Object.freeze({
   'sandbox.sheet.prepare': 'Prepare',
   'sandbox.sheet.difficulty': 'Difficulty',
   'sandbox.sheet.castAtLevel': 'Cast using level',
+  'sandbox.sheet.progLevel': 'Level {level}',
+  'sandbox.sheet.progLevelUp': '+ Level up',
+  'sandbox.sheet.progOpen': 'Open',
+  'sandbox.sheet.progEmpty': 'Drag a Class or Race from the Sidebar onto the sheet to follow its progression.',
+  'sandbox.sheet.progLevelUpToast': '{name} Level {level}: +{count} ability(ies) unlocked!',
+  'sandbox.sheet.progMax': 'Already at max level.',
+  'sandbox.sheet.dropUnavailable': 'That item could not be read, so it was not copied. Drag it again from the Sidebar or its own sheet.',
+  'sandbox.item.type.class': 'Class',
+  'sandbox.item.type.race': 'Race',
   'sandbox.sheet.castUses': 'Uses {value}/{max}',
   'sandbox.sheet.prepareCapacity': 'That spell exceeds the available preparation capacity.',
   'sandbox.sheet.defense': 'Defense',
@@ -1118,6 +1128,26 @@ function renderBlockFor(c, block, renderEffects, span) {
 function renderXpBody(c) {
   const dis = c.editable ? '' : ' disabled';
   const xp = c.xp ?? { total: 0, current: 0, log: [] };
+  const allItems = Array.isArray(c.items) ? c.items : [];
+  const progItems = allItems.filter((it) => it && (it.type === 'class' || it.type === 'race'));
+  const progHtml = progItems.length
+    ? `<div class="ldm-sheet-xp-classes">
+        ${progItems.map((it) => {
+          const isClass = it.type === 'class';
+          const lvl = Number(it.data?.level ?? 1);
+          const label = isClass
+            ? (c.cfg?.progression?.classLabel ? esc(c.cfg.progression.classLabel) : L(c, 'sandbox.item.type.class'))
+            : (c.cfg?.progression?.raceLabel ? esc(c.cfg.progression.raceLabel) : L(c, 'sandbox.item.type.race'));
+          return `<div class="ldm-sheet-xp-prog-row">
+            <div><strong>${esc(it.name)}</strong> <span class="ldm-sheet-xp-prog-meta">(${label}${isClass ? ` • ${L(c, 'sandbox.sheet.progLevel', { level: lvl })}` : ''})</span></div>
+            <div class="ldm-sheet-xp-prog-actions">
+              ${isClass ? `<button type="button" class="ldm-sheet-btn ldm-sheet-btn--primary" data-action="class-level-up" data-id="${esc(it.id)}"${dis}>${L(c, 'sandbox.sheet.progLevelUp')}</button>` : ''}
+              <button type="button" class="ldm-sheet-btn" data-action="item-edit" data-id="${esc(it.id)}">${L(c, 'sandbox.sheet.progOpen')}</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`
+    : `<p class="ldm-sheet-empty ldm-sheet-xp-empty">${L(c, 'sandbox.sheet.progEmpty')}</p>`;
   const rows = (xp.log || []).map((entry, idx) => {
     const isGain = Number(entry.amount) >= 0;
     const sign = isGain ? '+' : '';
@@ -1131,6 +1161,7 @@ function renderXpBody(c) {
   }).join('');
 
   return `<div class="ldm-sheet-xp-tab">
+    ${progHtml}
     <div class="ldm-sheet-xp-summary">
       <div class="ldm-sheet-xp-card">
         <span class="ldm-sheet-xp-card-label">${L(c, 'sandbox.sheet.xpTotal')}</span>
@@ -1659,6 +1690,87 @@ function buildSheetClass(loom) {
     }
 
     /**
+     * Engine hook: an Item dropped on the sheet (from the Sidebar, a compendium or another actor's sheet) is
+     * copied onto this actor with its effects. A class also gets the grants of its current level.
+     */
+    async _onDropItem(event, data) {
+      if (data?.type !== 'Item' || !data.id || !this.isEditable || !this.document?.id) return;
+      if (data.actorId === this.document.id) return;
+      const loom = loomGlobal();
+      if (!loom?.api) return;
+      try {
+        const src = await this._ldmDropSource(loom, data);
+        if (!src) {
+          toast('sandbox.sheet.dropUnavailable', null, 'warning');
+          return;
+        }
+        const created = await loom.api.post(`${this.apiRoute}/${this.document.id}/items`, {
+          name: src.name,
+          type: src.type,
+          imgUrl: src.imgUrl,
+          data: src.data,
+        });
+        const srcEffects = typeof loom.effects?.forItem === 'function' ? await loom.effects.forItem(src.id).catch(() => []) : [];
+        if (created?.id && Array.isArray(srcEffects)) {
+          for (const fx of srcEffects) {
+            if (!fx || !fx.name) continue;
+            const { id: _id, actorId: _a, itemId: _i, createdAt: _c, updatedAt: _u, ...rest } = fx;
+            await loom.effects.create({ ...rest, itemId: created.id }).catch(() => {});
+          }
+        }
+        if (created?.id && src.type === 'class') {
+          await this._ldmGrantProgression(src.data, Math.max(1, Number(src.data.level ?? 1)), [src.name]);
+        }
+        toast('sandbox.sheet.created', null, 'success');
+        await this._reloadDocument();
+      } catch (err) {
+        loom?.clog?.error?.(`[SANDBOX-SHEET] drop item failed: ${err?.message ?? err}`);
+        toast('sandbox.sheet.errSave');
+      }
+    }
+
+    /**
+     * The item a drop refers to, as { id, name, type, imgUrl, data }, or null when it cannot be read.
+     * An item of another actor is read from that actor's list; a compendium entry carries its data inline;
+     * a world item is read from /items/:id.
+     */
+    async _ldmDropSource(loom, data) {
+      const normalize = (row) => (row && row.name
+        ? { id: String(row.id || data.id), name: row.name, type: row.type || 'gear', imgUrl: row.imgUrl || '', data: isPlainObject(row.data) ? row.data : {} }
+        : null);
+      if (data.actorId) {
+        const rows = await loom.api.get(`${this.apiRoute}/${data.actorId}/items`).catch(() => null);
+        const row = Array.isArray(rows) ? rows.find((r) => String(r?.id) === String(data.id)) : null;
+        return normalize(row) ?? normalize(data.data);
+      }
+      const inline = normalize(data.data);
+      if (inline) return inline;
+      return normalize(await loom.api.get(`/items/${data.id}`).catch(() => null));
+    }
+
+    /**
+     * Copies the grants of a class or race that are due at `level` and that the actor does not own yet.
+     * `extraOwned` lists names the actor will own by the time the grants are read (a class just dropped).
+     * Returns how many items were created; a failed copy is skipped, never fatal.
+     */
+    async _ldmGrantProgression(data, level, extraOwned = []) {
+      const loom = loomGlobal();
+      const owned = [...this._ldmItemList().map((i) => i?.name), ...extraOwned];
+      let granted = 0;
+      for (const g of dueGrants(data?.progression, level, owned)) {
+        const src = g.itemId ? await loom?.api?.get?.(`/items/${g.itemId}`).catch(() => null) : null;
+        const made = await loom?.api?.post?.(`${this.apiRoute}/${this.document.id}/items`, {
+          name: src?.name || g.name,
+          type: src?.type || g.type || 'ability',
+          imgUrl: src?.imgUrl || '',
+          data: isPlainObject(src?.data) ? src.data : {},
+        }).then(() => true).catch(() => false);
+        if (made) granted += 1;
+      }
+      return granted;
+    }
+
+    /**
      * Stores a change. A systemData change is turned into its minimal patch against the current
      * view and DEEP-MERGED into the pending patch, so two typed fields (or two button presses)
      * become one PUT. An item change is kept per key (the last value wins). Typed changes wait
@@ -1874,6 +1986,32 @@ function buildSheetClass(loom) {
         case 'configure': return this._ldmOpenEditor();
         case 'open-combat': return this._ldmOpenCombat();
         case 'reload-config': return this._ldmReloadConfig();
+        case 'class-level-up': {
+          if (!this.document || !this.isEditable || !itemId) return undefined;
+          const cls = this._ldmItemList().find((it) => String(it?.id ?? '') === itemId && it.type === 'class');
+          if (!cls) return undefined;
+          const loom = loomGlobal();
+          const maxLevel = this._ldmCfg?.progression?.maxLevel ?? 20;
+          const current = Number(cls.data?.level ?? 1);
+          if (current >= maxLevel) {
+            toast('sandbox.sheet.progMax', null, 'info');
+            return undefined;
+          }
+          const nextLevel = current + 1;
+          const nextData = { ...(isPlainObject(cls.data) ? cls.data : {}), level: nextLevel };
+          try {
+            await loom.api.put(`${this.apiRoute}/${this.document.id}/items/${cls.id}`, { data: nextData });
+          } catch (err) {
+            loom?.clog?.error?.(`[SANDBOX-SHEET] level up failed: ${err?.message ?? err}`);
+            toast('sandbox.sheet.errSave');
+            return undefined;
+          }
+          const granted = await this._ldmGrantProgression(nextData, nextLevel);
+          toast('sandbox.sheet.saved', null, 'success');
+          if (granted > 0) toast('sandbox.sheet.progLevelUpToast', { name: cls.name, level: nextLevel, count: granted }, 'success');
+          await this._reloadDocument();
+          return undefined;
+        }
         case 'xp-add': {
           if (!this.document || !this.isEditable || this._ldmCastState === 'refused') return undefined;
           const valInput = this.element?.querySelector('#ldm-sheet-xp-val');
@@ -2265,12 +2403,71 @@ function buildSheetClass(loom) {
       const doc = this.document;
       if (!doc?.id || !isPlainObject(item) || !EFFECT_USE_TYPES.includes(item.type)) return;
       if (this._ldmCast) return;
-      const worldId = String(loomGlobal()?.world?.id ?? '');
-      const result = await applyItemEffects(item, String(doc.id), worldId);
-      const applied = result.created + result.updated;
-      if (applied > 0) {
-        this._ldmEffects = await loadEffects('actor', String(doc.id));
-        if (result.ok) toast('sandbox.sheet.effectsApplied', { count: applied, item: String(item.name ?? '') }, 'success');
+      const loom = loomGlobal();
+      const worldId = String(loom?.world?.id ?? '');
+      const targetMode = ['self', 'target', 'both', 'point'].includes(item.data?.effectsTarget) ? item.data.effectsTarget : 'self';
+      if (targetMode === 'point') {
+        const itemEffects = await loadEffects('item', String(item.id));
+        const lit = itemEffects.find((fx) => fx && fx.disabled !== true && fx.light);
+        await loom?.effects?.pickMapLight?.(lit?.light ?? { dim: 40, bright: 20, color: '#7fd6ff', animation: 'none' });
+        return;
+      }
+      const actorIds = [];
+      if (targetMode === 'self' || targetMode === 'both') actorIds.push(String(doc.id));
+
+      if (targetMode === 'target' || targetMode === 'both') {
+        const userId = String(loom?.wsClient?.session?.userId ?? loom?.session?.userId ?? '');
+        try {
+          const allCast = await loom?.api?.get?.(`/cast?worldId=${encodeURIComponent(worldId)}`);
+          const list = Array.isArray(allCast) ? allCast : (Array.isArray(allCast?.data) ? allCast.data : []);
+          for (const cm of list) {
+            if (cm && Array.isArray(cm.targetedBy) && userId && cm.targetedBy.includes(userId) && cm.actorId) {
+              if (!actorIds.includes(String(cm.actorId))) actorIds.push(String(cm.actorId));
+            }
+          }
+        } catch {
+          // Ignore target lookup error; handled below if actorIds is empty.
+        }
+        if (targetMode === 'target' && actorIds.length === 0) {
+          toast('sandbox.effects.noTargetsMarked', null, 'warning');
+          return;
+        }
+      }
+
+      let totalApplied = 0;
+      let allOk = true;
+      let ranSpecial = false;
+      for (const targetActorId of actorIds) {
+        const result = await applyItemEffects(item, targetActorId, worldId);
+        totalApplied += result.created + result.updated;
+        if (!result.ok) allOk = false;
+        if (!ranSpecial && Array.isArray(result.specialActions) && result.specialActions.length > 0) {
+          ranSpecial = true;
+          for (const { action: act, effect: fx } of result.specialActions) {
+            if (act?.type === 'blink') {
+              const mode = act.path === 'random' ? 'random' : 'exact';
+              const rangeFt = Number(act.formula) > 0 ? Number(act.formula) : 30;
+              await loom?.effects?.castBlink?.({ mode, rangeFt, actorId: String(doc.id) });
+            } else if (act?.type === 'portal') {
+              const coords = typeof act.formula === 'string' ? act.formula.split(',').map((n) => Number(n.trim())) : [];
+              const targetX = Number.isFinite(coords[0]) ? coords[0] : 0;
+              const targetY = Number.isFinite(coords[1]) ? coords[1] : 0;
+              await loom?.effects?.castPortal?.({
+                targetStageId: typeof act.path === 'string' ? act.path : '',
+                targetX,
+                targetY,
+                color: fx.light?.color || '#c05cff',
+                name: act.text || fx.name || item.name,
+              });
+            }
+          }
+        }
+      }
+      if (totalApplied > 0) {
+        if (actorIds.includes(String(doc.id))) {
+          this._ldmEffects = await loadEffects('actor', String(doc.id));
+        }
+        if (allOk) toast('sandbox.sheet.effectsApplied', { count: totalApplied, item: String(item.name ?? '') }, 'success');
       }
     }
 
@@ -2303,7 +2500,9 @@ function buildSheetClass(loom) {
         toast('sandbox.sheet.errNoItemSheet');
         return;
       }
-      loom.windowManager.open(`item-sheet-${itemId}`, ItemSheet, { itemId, actorId: doc.id });
+      const winId = `item-sheet-${itemId}`;
+      await loom.windowManager.open(winId, ItemSheet, { itemId, actorId: doc.id });
+      requestAnimationFrame(() => loom.windowManager.focus(winId));
     }
 
     async _ldmDeleteItem(itemId) {

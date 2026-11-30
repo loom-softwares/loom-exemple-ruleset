@@ -14,8 +14,8 @@
   "sandbox.effects.cancel": "Cancelar",
   "sandbox.effects.name": "Nome",
   "sandbox.effects.origin": "Origem",
-  "sandbox.effects.icon": "Ícone (um /caminho ou um endereço http(s))",
-  "sandbox.effects.duration": "Duração (rodadas, -1 = permanente)",
+  "sandbox.effects.icon": "Ícone (opcional)",
+  "sandbox.effects.duration": "Duração (-1 = permanente)",
   "sandbox.effects.enabled": "Ativo",
   "sandbox.effects.changes": "Alterações",
   "sandbox.effects.addChange": "Adicionar alteração",
@@ -49,5 +49,13 @@
   "sandbox.effects.change.multiply": "{key} x{value}",
   "sandbox.effects.change.override": "{key} = {value}",
   "sandbox.effects.change.upgrade": "{key} no mínimo {value}",
-  "sandbox.effects.change.downgrade": "{key} no máximo {value}"
+  "sandbox.effects.change.downgrade": "{key} no máximo {value}",
+  "sandbox.effects.config": "Visual e Luz",
+  "sandbox.effects.library": "Da Biblioteca",
+  "sandbox.effects.noTargetsMarked": "Marque pelo menos um token como Target no mapa primeiro.",
+  "sandbox.effects.targetLabel": "Ao usar, aplicar efeitos em",
+  "sandbox.effects.targetSelf": "Próprio personagem (Self)",
+  "sandbox.effects.targetTarget": "Alvo(s) marcado(s) (Target)",
+  "sandbox.effects.targetBoth": "Ambos (Self e Alvos)",
+  "sandbox.effects.targetPoint": "Ponto no mapa (Luz)"
 }

@@ -185,9 +185,17 @@
 }
 
 .ldm-fx-btn--primary {
-  background: var(--ldm-accent, var(--color-accent, #7c5cff));
-  border-color: transparent;
-  color: #fff;
+  background: var(--ldm-fx-primary-bg, #5b3cc4);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #f8fafc;
+}
+
+.ldm-fx-icon--fa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--ldm-text, inherit);
 }
 
 .ldm-fx-btn--danger {
@@ -226,16 +234,52 @@
   border: 1px solid var(--ldm-danger, #e5484d);
 }
 
+.ldm-fx-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.ldm-fx-target-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--ldm-radius, 6px);
+  border: 1px solid var(--ldm-border, rgba(255, 255, 255, 0.12));
+  background: var(--ldm-surface, rgba(255, 255, 255, 0.03));
+  font-size: 13px;
+}
+
+.ldm-fx-target-bar > span {
+  color: var(--ldm-text, inherit);
+  font-weight: 600;
+}
+
+.ldm-fx-target-bar > select {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--ldm-radius, 6px);
+  border: 1px solid var(--ldm-border, rgba(255, 255, 255, 0.14));
+  background: var(--ldm-surface, rgba(15, 20, 26, 0.9));
+  color: var(--ldm-text, inherit);
+  font: inherit;
+}
+
 .ldm-fx-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--ldm-gap, 0.5rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  align-items: end;
 }
 
 .ldm-fx-field {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  justify-content: flex-end;
+  gap: 0.25rem;
   min-width: 0;
   font-size: 13px;
 }
@@ -282,14 +326,22 @@
 
 .ldm-fx-change {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.8fr) auto;
+  gap: 0.45rem;
   align-items: end;
 }
 
-.ldm-fx-change > .ldm-fx-btn {
-  grid-column: 1 / -1;
-  justify-self: end;
+@media (max-width: 520px) {
+  .ldm-fx-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ldm-fx-change {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ldm-fx-change > .ldm-fx-btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

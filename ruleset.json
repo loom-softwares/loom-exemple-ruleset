@@ -24,7 +24,9 @@
         "weapon",
         "armor",
         "potion",
-        "scroll"
+        "scroll",
+        "class",
+        "race"
     ],
     "styles": [
         "styles/tokens.css",
