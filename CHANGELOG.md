@@ -5,6 +5,21 @@ Each release tag `vX.Y.Z` publishes the section headed `## [X.Y.Z]` as its relea
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Added
+- Class and Race item types. A class has a progression table: each level lists the abilities and spells it grants, and "Level up" on the character sheet adds the ones that are due. Dropping a class on a sheet grants its first level.
+- Item effects can target the user, the marked targets, both, or a point on the map.
+- Skill ranks can show as dots, with round, square or diamond dots and optional grouping, set in the rule editor.
+- New sheet look (folio style) and design tokens, plus updates to the roll card, combat tracker and editor styles.
+
+### Changed
+- Items dropped on a character sheet go through the engine's drop hook and can come from the sidebar, another actor or a compendium. Their effects are copied too.
+- Level up stops at the maximum level and shows an error instead of granting anything when saving fails.
+
+### Removed
+- The old hero sheet, its template and its data files, which nothing used anymore.
+
 ## [0.2.1] - 2026-10-17
 
 ### Added

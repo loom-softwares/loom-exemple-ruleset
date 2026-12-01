@@ -20,7 +20,7 @@ import { openCombatPanel } from './combat/tracker-window.mjs';
 import { openRuleEditor, registerRuleEditorMenu } from './windows/rule-editor.mjs';
 
 const SYSTEM_ID = 'loom-demo-system';
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const ACTOR_TYPES = ['hero', 'villain', 'beast'];
 // Keep in sync with ruleset.json "itemTypes" (a test checks it). The first seven are the original types; they stay
 // first so old worlds still load. class and race come last.
