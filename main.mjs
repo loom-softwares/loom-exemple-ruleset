@@ -12,7 +12,7 @@
 
 import { SystemRegistry, defineSystem, keybinds, showToast } from '/_loom/sdk/index.js';
 import { registerConfigSetting, getConfigSync, loadConfig, defaultActorData } from './lib/config.mjs';
-import { registerActorSheet } from './sheets/sandbox-sheet.mjs';
+import { registerActorSheet, useDemoItem } from './sheets/sandbox-sheet.mjs';
 import { registerItemSheet } from './sheets/item-sheet.mjs';
 import { registerRollCard } from './cards/roll-card.mjs';
 import { registerCombat } from './combat/index.mjs';
@@ -94,6 +94,8 @@ SystemRegistry.register(defineSystem({
     if (!ACTOR_TYPES.includes(type)) return {};
     return defaultActorData(getConfigSync(), type);
   },
+
+  useItem: useDemoItem,
 }));
 
 attempt('config setting', registerConfigSetting);

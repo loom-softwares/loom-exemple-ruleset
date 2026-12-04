@@ -1040,7 +1040,7 @@ function renderItemRow(c, it) {
   const prepare = it.itemType === 'spell' && it.castMethod === 'prepared' && it.castLevelKey ? `<button type="button" class="ldm-sheet-btn" data-action="prepare-spell" data-id="${id}" data-level="${esc(it.castLevelKey)}"${dis}>${L(c, 'sandbox.sheet.prepare')} (${esc(it.preparedCount)})</button>` : '';
   const castLevel = it.itemType === 'spell' && it.castMethod === 'spontaneous' && it.castLevels?.length > 1 ? `<label class="ldm-sheet-mini"><span>${L(c, 'sandbox.sheet.castAtLevel')}</span><select class="ldm-sheet-input ldm-sheet-input--small" data-cast-level="${id}" aria-label="${L(c, 'sandbox.sheet.castAtLevel')}"${dis}>${it.castLevels.map((level) => `<option value="${esc(level.key)}"${level.key === it.castLevelKey ? ' selected' : ''}>${esc(level.label)} (${esc(level.value)}/${esc(level.max)})</option>`).join('')}</select></label>` : '';
   const desc = it.description ? `<p class="ldm-sheet-item-desc">${esc(it.description)}</p>` : '';
-  return `<li class="ldm-sheet-item" data-id="${id}">
+  return `<li class="ldm-sheet-item" data-id="${id}" data-drag-item-id="${id}" draggable="true">
     <div class="ldm-sheet-item-main">
       <span class="ldm-sheet-item-name">${esc(it.name)}</span>
       ${meta ? `<span class="ldm-sheet-item-meta">${meta}</span>` : ''}
@@ -1480,6 +1480,26 @@ function buildSheetClass(loom) {
       this._ldmWireInput();
       this._ldmWireTabs();
       this._ldmWireEffects();
+      this._ldmWireDrag();
+    }
+
+    _ldmWireDrag() {
+      if (!this.element || this._ldmDragWired) return;
+      this._ldmDragWired = true;
+      this.element.addEventListener('dragstart', (e) => {
+        const row = e.target instanceof HTMLElement ? e.target.closest('[data-drag-item-id]') : null;
+        if (!row || !this.document) return;
+        const itemId = row.dataset.dragItemId;
+        const item = this._ldmItemList().find((it) => it && String(it.id) === String(itemId));
+        if (!item || !e.dataTransfer) return;
+        e.dataTransfer.setData('text/plain', JSON.stringify({
+          type: 'Item',
+          actorId: this.document.id,
+          itemId: item.id,
+          name: item.name || '',
+          imgUrl: item.imgUrl || item.img || '',
+        }));
+      });
     }
 
     _ldmCascadePosition() {
@@ -2233,8 +2253,23 @@ function buildSheetClass(loom) {
       const dlg = await this._ldmPromptRollDialog({ label: profile.label, baseBonus: totalAtk, defaultDC: defaultTarget });
       if (!dlg) return;
       const built = buildAttackRoll(cfg, { ...profile, target: dlg.difficulty, bonus: (Number(profile.bonus) || 0) + dlg.bonus }, this._ldmView(), item);
+      const rawRange = Number(item?.data?.range ?? item?.data?.casting?.range);
+      const castRange = Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined;
       try {
-        await loom.dispatchRoll({ formula: built.formula, actorId: this.document.id, mode: 'public', meta: { ...built.meta, system: 'loom-demo', label: profile.label, target: dlg.difficulty, actorName: String(this.document.name ?? '') } });
+        await loom.dispatchRoll({
+          formula: built.formula,
+          actorId: this.document.id,
+          mode: 'public',
+          meta: {
+            ...built.meta,
+            system: 'loom-demo',
+            label: profile.label,
+            target: dlg.difficulty,
+            actorName: String(this.document.name ?? ''),
+            ...(item?.id ? { itemId: String(item.id) } : {}),
+            ...(castRange ? { range: castRange } : {}),
+          },
+        });
       } catch {
         toast('sandbox.sheet.errNoDispatch');
       }
@@ -2342,6 +2377,8 @@ function buildSheetClass(loom) {
       }
 
       const d = isPlainObject(item.data) ? item.data : {};
+      const rawRange = Number(d.range ?? d.casting?.range);
+      const castRange = Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined;
       const actorName = String(doc.name ?? '');
       const itemName = String(item.name ?? '');
       const roll = isPlainObject(d.roll) ? d.roll : null;
@@ -2354,7 +2391,7 @@ function buildSheetClass(loom) {
         const total = sumSources(profile.sources, sys, cfg, (key, score) => attributeRollValue(cfg, key, score)) + profile.bonus;
         const built = buildCheck(checkCfg, { attrValue: total, skillValue: 0, bonus: 0 });
         try {
-          await loomGlobal().dispatchRoll({ formula: built.formula, actorId: doc.id, mode: 'public', meta: { ...built.meta, target: profile.target || undefined, system: 'loom-demo', label: itemName, actorName } });
+          await loomGlobal().dispatchRoll({ formula: built.formula, actorId: doc.id, mode: 'public', meta: { ...built.meta, target: profile.target || undefined, system: 'loom-demo', label: itemName, actorName, itemId: String(item.id), ...(castRange ? { range: castRange } : {}) } });
         } catch { toast('sandbox.sheet.errNoDispatch'); }
         useOk = false; // Dispatch acknowledges submission only; it does not confirm success.
       } else if (roll && roll.enabled === true) {
@@ -2366,7 +2403,7 @@ function buildSheetClass(loom) {
           bonus: toNumber(roll.bonus) ?? 0,
           advantage: this._ldmAdvantage,
           mode: 'public',
-          extraMeta: { actorName },
+          extraMeta: { actorName, itemId: String(item.id), ...(castRange ? { range: castRange } : {}) },
         });
         if (!result.ok) toast('sandbox.sheet.errNoDispatch');
         useOk = result.ok === true;
@@ -2380,6 +2417,7 @@ function buildSheetClass(loom) {
           });
         }
       } else {
+        loomGlobal()?.itemUsed?.(String(doc.id), String(item.id), castRange ? { range: castRange } : undefined);
         const chat = loomGlobal()?.ChatMessage;
         if (chat && typeof chat.create === 'function') {
           const text = fmt(localizeKey('sandbox.sheet.used'), { actor: actorName, item: itemName });
@@ -2554,4 +2592,72 @@ export function registerActorSheet() {
   if (!SheetClass) SheetClass = buildSheetClass(loom);
   for (const type of ACTOR_TYPES) loom.sheets.catalog('actor', type, SheetClass);
   return true;
+}
+
+/** Hotbar / macro entry point (`LoomSystem.useItem`) for using an owned item, weapon, or spell. */
+export async function useDemoItem(actorId, itemId) {
+  const loom = loomGlobal();
+  if (!loom || !actorId || !itemId) return;
+  const openSheet = loom.windowManager?.get?.(`actor-sheet-${actorId}`);
+  if (openSheet) {
+    const item = openSheet._ldmItemList?.().find((i) => i && String(i.id) === String(itemId));
+    if (item?.type === 'weapon' && item?.data?.attack?.profileKey) {
+      return openSheet._ldmRollAttack(item.data.attack.profileKey, undefined, item);
+    }
+    return openSheet._ldmUseItem(itemId);
+  }
+  const actor = await loom.api?.get?.(`/actors/${encodeURIComponent(actorId)}?populate=true`).catch(() => null);
+  if (!actor) return;
+  const items = Array.isArray(actor.items) ? actor.items : [];
+  const item = items.find((i) => i && String(i.id) === String(itemId))
+    ?? await loom.api?.get?.(`/items/${encodeURIComponent(itemId)}`).catch(() => null);
+  if (!item) return;
+
+  const cfg = safeCfg(await loadConfig({ fresh: true }).catch(() => defaultConfig()));
+  const sys = isPlainObject(actor.systemData) ? actor.systemData : {};
+  const d = isPlainObject(item.data) ? item.data : {};
+  const rawRange = Number(d.range ?? d.casting?.range);
+  const castRange = Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined;
+  const actorName = String(actor.name ?? '');
+  const itemName = String(item.name ?? '');
+
+  if (item.type === 'weapon' && d.attack?.profileKey) {
+    const profile = cfg.attacks?.profiles?.find((p) => p.key === d.attack.profileKey);
+    if (profile && typeof loom.dispatchRoll === 'function') {
+      const built = buildAttackRoll(cfg, profile, sys, item);
+      await loom.dispatchRoll({
+        formula: built.formula,
+        actorId: actor.id,
+        mode: 'public',
+        meta: {
+          ...built.meta,
+          system: 'loom-demo',
+          label: profile.label,
+          actorName,
+          itemId: String(item.id),
+          ...(castRange ? { range: castRange } : {}),
+        },
+      });
+      return;
+    }
+  }
+
+  if (d.roll?.enabled === true) {
+    await rollCheck(cfg, {
+      actorId: actor.id,
+      label: itemName,
+      attrValue: d.roll.attr ? attributeRollValue(cfg, d.roll.attr, actorValue({ systemData: sys }, cfg, 'attr', d.roll.attr)) : 0,
+      skillValue: d.roll.skill ? actorValue({ systemData: sys }, cfg, 'skill', d.roll.skill) : 0,
+      bonus: toNumber(d.roll.bonus) ?? 0,
+      mode: 'public',
+      extraMeta: { actorName, itemId: String(item.id), ...(castRange ? { range: castRange } : {}) },
+    });
+    return;
+  }
+
+  loom.itemUsed?.(String(actor.id), String(item.id), castRange ? { range: castRange } : undefined);
+  if (loom.ChatMessage?.create) {
+    const text = fmt(localizeKey('sandbox.sheet.used'), { actor: actorName, item: itemName });
+    await loom.ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias: actorName }, flags: {} }).catch(() => {});
+  }
 }

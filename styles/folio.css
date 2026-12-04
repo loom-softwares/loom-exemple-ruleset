@@ -67,7 +67,6 @@
   border-radius: 6px !important;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.8) !important;
   overflow: hidden !important;
-  position: relative !important;
 }
 
 /* Eliminate window padding and borders so the sheet artwork is 100% full-bleed edge-to-edge */
