@@ -221,5 +221,6 @@
   "sandbox.editor.dotSquare": "Quadrado",
   "sandbox.editor.dotDiamond": "Losango",
   "sandbox.editor.dotGroup": "Pontos por grupo (0 = sem grupo)",
-  "sandbox.editor.skillDisplay": "Ranks das perícias"
+  "sandbox.editor.skillDisplay": "Ranks das perícias",
+  "sandbox.editor.openFailed": "Não foi possível abrir o editor do sistema"
 }

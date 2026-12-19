@@ -189,6 +189,7 @@
   "sandbox.editor.nextStep": "Próximo",
   "sandbox.editor.noAttribute": "Nenhum",
   "sandbox.editor.noBlocksLeft": "Não há mais blocos para adicionar.",
+  "sandbox.editor.openFailed": "Não foi possível abrir o editor do sistema",
   "sandbox.editor.poolHelp": "Atributo + perícia + bônus define quantos dados rolar. Cada dado que alcançar o valor de sucesso conta um sucesso. Vantagem adiciona um dado; desvantagem remove um.",
   "sandbox.editor.presetD20Classic": "d20 clássico",
   "sandbox.editor.presetD6Pool": "Conjunto de dados (d6)",

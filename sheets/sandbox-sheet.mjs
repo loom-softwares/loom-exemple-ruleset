@@ -1714,6 +1714,8 @@ function buildSheetClass(loom) {
      * copied onto this actor with its effects. A class also gets the grants of its current level.
      */
     async _onDropItem(event, data) {
+      // This sheet's own dragstart sends itemId; sidebar/compendium drags send id.
+      if (data && !data.id && data.itemId) data = { ...data, id: data.itemId };
       if (data?.type !== 'Item' || !data.id || !this.isEditable || !this.document?.id) return;
       if (data.actorId === this.document.id) return;
       const loom = loomGlobal();

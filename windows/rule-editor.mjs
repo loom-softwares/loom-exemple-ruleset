@@ -1323,7 +1323,6 @@ export class RuleEditorWindow extends EngineBase {
       if (Number(draft.dice.d20.critMin) === previous || Number(draft.dice.d20.critMin) > Number(value)) draft.dice.d20.critMin = value;
       draft.dice.d20.fumbleMax = Math.min(Number(draft.dice.d20.fumbleMax), Math.max(1, Number(value) - 1));
     }
-    if (el.dataset.field === 'dice.pool.faces') draft.dice.pool.successMin = Math.min(Number(draft.dice.pool.successMin), Number(value));
     setPath(draft, el.dataset.field, value);
   }
 
@@ -1608,7 +1607,7 @@ export function openRuleEditor() {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[loom-demo-system] Could not open rule editor:', error);
     try {
-      loomOrNull()?.showToast?.(`Não foi possível abrir o editor do sistema: ${message}`, 'error');
+      loomOrNull()?.showToast?.(`${translate('sandbox.editor.openFailed', 'Could not open the rule editor')}: ${message}`, 'error');
     } catch { /* Keep the original window error visible in the console. */ }
     return false;
   });

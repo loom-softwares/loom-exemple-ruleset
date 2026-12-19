@@ -5,6 +5,19 @@ Each release tag `vX.Y.Z` publishes the section headed `## [X.Y.Z]` as its relea
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-19
+
+### Added
+- Character select screen: the ruleset sets its own theme, starter outfit and which actor types can be picked.
+- 3D scenes: casting sends the item's range, and items can be dragged to the action bar and used from there.
+
+### Fixed
+- Spontaneous casters whose spell slots were never edited can cast: the slots start full.
+- Items dragged from another sheet can be dropped on a character.
+- Rule editor: changing the faces of a dice pool no longer changes the success number.
+- Sheet windows open in the right position.
+- The rule editor error message follows the interface language.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
@@ -79,4 +92,3 @@ The GM defines the rules from inside the system instead of editing code.
 
 ### Development
 - Unit tests run with `npm test` and are required before the release zip is built.
-

@@ -1,7 +1,7 @@
 {
   "name": "loom-demo-system",
   "title": "Loom Demo System",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "engine": "loom",
   "engineVersion": ">=0.1.0",
   "type": "ruleset",
@@ -54,5 +54,12 @@
   "manifest": "https://github.com/loom-softwares/loom-exemple-ruleset/releases/latest/download/ruleset.json",
   "download": "https://github.com/loom-softwares/loom-exemple-ruleset/releases/latest/download/loom-demo-system.zip",
   "repository": "https://github.com/loom-softwares/loom-exemple-ruleset",
-  "bugs": "https://github.com/loom-softwares/loom-exemple-ruleset/issues"
+  "bugs": "https://github.com/loom-softwares/loom-exemple-ruleset/issues",
+  "theme": "loom",
+  "outfitItemType": "gear",
+  "excludeCharacterSelectTypes": [
+    "villain",
+    "beast"
+  ],
+  "starterOutfit": "peasant"
 }

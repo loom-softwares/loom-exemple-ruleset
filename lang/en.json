@@ -189,6 +189,7 @@
   "sandbox.editor.nextStep": "Next",
   "sandbox.editor.noAttribute": "None",
   "sandbox.editor.noBlocksLeft": "No blocks left to add.",
+  "sandbox.editor.openFailed": "Could not open the rule editor",
   "sandbox.editor.poolHelp": "Attribute + skill + bonus determines how many dice to roll. Each die at or above the success threshold counts as one success. Advantage adds a die; disadvantage removes one.",
   "sandbox.editor.presetD20Classic": "Classic d20",
   "sandbox.editor.presetD6Pool": "Dice pool (d6)",

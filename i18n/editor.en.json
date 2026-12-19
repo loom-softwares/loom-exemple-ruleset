@@ -221,5 +221,6 @@
   "sandbox.editor.dotSquare": "Square",
   "sandbox.editor.dotDiamond": "Diamond",
   "sandbox.editor.dotGroup": "Dots per group (0 = none)",
-  "sandbox.editor.skillDisplay": "Skill ranks"
+  "sandbox.editor.skillDisplay": "Skill ranks",
+  "sandbox.editor.openFailed": "Could not open the rule editor"
 }
